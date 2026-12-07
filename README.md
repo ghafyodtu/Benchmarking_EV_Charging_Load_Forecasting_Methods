@@ -11,7 +11,7 @@ This repository benchmarks day-ahead EV charging load forecasts across charger a
 
 ## Reference environment
 
-The following versions were reported by the benchmark notebook kernel on **CPython 3.12.4**, **Windows 10 (AMD64)**. Use a dedicated Python environment and select it as the notebook kernel if running the notebook. This is the recorded environment, including a CUDA 12.6 build of PyTorch. The PyTorch build you install depends on your platform and hardware.
+Python 3.12.4 on Windows 10.
 
 ```text
 autogluon.timeseries==1.6.1
