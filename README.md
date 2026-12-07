@@ -5,7 +5,7 @@ This repository benchmarks day-ahead EV charging load forecasts across charger a
 ## Benchmark design
 
 - Hourly load and covariates are aggregated over sampled groups of chargers. The default aggregation sizes are 15, 30, 45, 60, 75, and 90 chargers for both environments.
-- The default task uses a 24-hour history and a 24-hour forecast horizon starting at 13:00. Data are split chronologically, with target fractions of 65% for training and 17% for validation. The remaining data form the test split, and boundaries are aligned to the configured forecast hour.
+- The default task uses a 24-hour history and a 24-hour forecast horizon starting at 13:00. Data are split chronologically.
 - Scalers are fitted on the training split of each realization. Future energy is withheld from model inputs. Configured calendar, weather, and price covariates are assumed available at forecast time.
 - The model implementations include LSTM, GRU, TCN, CatBoost, XGBoost, TFT, Autoformer, TiDE, NHITS, DLinear, NLinear, and zero-shot Chronos2. The selections in the entry scripts determine which models run.
 
