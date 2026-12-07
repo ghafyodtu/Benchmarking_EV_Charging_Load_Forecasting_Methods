@@ -51,6 +51,12 @@ The scripts expect local Parquet files at the following paths. Obtain authorized
 
 The loaders expect charger IDs in `CBID`, timestamps in `timestamp`, and the target in `energy`. Weather and price columns are read from the same files where available. See [the data loader](functions_ev_data.py) and [the benchmark configuration](train_models.py) for the date ranges and feature names. The shared forecasting data builder currently loads both datasets before the run or tuning selections are applied.
 
+### Data sources
+
+- **Public charging (`public`)** uses the UrbanEV dataset from Li et al. (2026), *UrbanEV: An Open Benchmark Dataset for Urban Electric Vehicle Charging Demand Prediction*, published by Dryad. [Dataset DOI](https://doi.org/10.5061/dryad.np5hqc04z)
+- **Workplace charging (`work`)** uses the dataset from de Bont et al. (2024), *Electric Vehicle Charging Session Data of Large Office Parking Lot*, published by 4TU.Centre for Research Data. [Dataset DOI](https://doi.org/10.4121/80ef3824-3f5d-4e45-8794-3b8791efbd13) ? [Dataset record](https://research.utwente.nl/en/datasets/electric-vehicle-charging-session-data-of-large-office-parking-lo/)
+- **Weather covariates** use Patrick Zippenfenig's *Open-Meteo.com Weather API* (2023), credited under Creative Commons Attribution 4.0 International (CC BY 4.0). [Citation DOI](https://doi.org/10.5281/zenodo.7970649) ? [Open-Meteo](https://open-meteo.com/)
+
 ## Run the benchmark
 
 Run these commands from the repository root so the relative input and output paths resolve correctly.
