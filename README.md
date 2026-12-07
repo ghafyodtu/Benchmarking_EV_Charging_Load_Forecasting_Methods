@@ -1,1 +1,86 @@
-# Benchmarking_EV_Charging_Load_Forecasting_Methods
+# Benchmarking EV Charging Load Forecasting Methods
+
+This repository benchmarks day-ahead EV charging load forecasts across charger aggregation levels in public and workplace charging environments. It includes data preparation, hyperparameter tuning, forecasting, and scripts to visualize forecast accuracy, peak errors, runtime, and permutation importance.
+
+## Benchmark design
+
+- Hourly load and covariates are aggregated over sampled groups of chargers. The default aggregation sizes are 15, 30, 45, 60, 75, and 90 chargers for both environments.
+- The default task uses a 24-hour history and a 24-hour forecast horizon starting at 13:00. Data are split chronologically, with target fractions of 65% for training and 17% for validation. The remaining data form the test split, and boundaries are aligned to the configured forecast hour.
+- Scalers are fitted on the training split of each realization. Future energy is withheld from model inputs. Configured calendar, weather, and price covariates are assumed available at forecast time.
+- The model implementations include LSTM, GRU, TCN, CatBoost, XGBoost, TFT, Autoformer, TiDE, NHITS, DLinear, NLinear, and zero-shot Chronos2. The selections in the entry scripts determine which models run.
+
+## Reference environment
+
+The following versions were reported by the benchmark notebook kernel on **CPython 3.12.4**, **Windows 10 (AMD64)**. Use a dedicated Python environment and select it as the notebook kernel if running the notebook. This is the recorded environment, including a CUDA 12.6 build of PyTorch. The PyTorch build you install depends on your platform and hardware.
+
+```text
+autogluon.timeseries==1.6.1
+catboost==1.2.10
+codecarbon==3.2.9
+darts==0.47.0
+pyarrow==24.0.0
+holidays==0.101
+huggingface-hub==1.26.1
+ipykernel==7.3.0
+keras==3.15.1
+keras-tcn==3.5.6
+matplotlib==3.11.1
+neuralforecast==3.2.0
+numpy==2.4.6
+optuna==4.9.0
+pandas==2.3.3
+pytorch-lightning==2.5.6
+scikit-learn==1.9.0
+scipy==1.15.3
+seaborn==0.13.2
+tensorflow==2.21.0
+torch==2.13.0+cu126
+xgboost==3.4.0
+```
+
+The last cell in the analysis notebook prints the Python and benchmark dependency versions for its active kernel. Chronos2 may need network access the first time its pretrained weights are loaded.
+
+## Data
+
+The scripts expect local Parquet files at the following paths. Obtain authorized copies of the input data and arrange them under the repository root, or update the paths in the data builders.
+
+| Dataset tag | Expected path |
+| --- | --- |
+| `public` | `data_sets/EV_data/chinese_public_data_stations.parquet` |
+| `work` | `data_sets/EV_data/dutch_data/dutch_data_stations.parquet` |
+
+The loaders expect charger IDs in `CBID`, timestamps in `timestamp`, and the target in `energy`. Weather and price columns are read from the same files where available. See [the data loader](functions_ev_data.py) and [the benchmark configuration](train_models.py) for the date ranges and feature names. The shared forecasting data builder currently loads both datasets before the run or tuning selections are applied.
+
+## Run the benchmark
+
+Run these commands from the repository root so the relative input and output paths resolve correctly.
+
+1. **Configure the run.** In [`train_models.py`](train_models.py), enable the desired entries in `model_configs` and set `datasets_to_run` and `models_to_run`. Review the aggregation levels and realization counts in `build_forecasting_data()`.
+2. **Tune the selected models.** Set `datasets_to_tune` and `models_to_tune` in [`main_hyperparameter_tuning.py`](main_hyperparameter_tuning.py), then run `python main_hyperparameter_tuning.py`. The tuner saves parameters in `hyperparameter_tuning_results.txt`. You can reuse a matching cache if it covers every selected dataset, model, and aggregation level. Chronos2 uses fixed settings with fine-tuning disabled.
+3. **Run forecasting.** Run `python train_models.py`. It loads saved hyperparameters and writes one `results/forecasting_results_<model>.json` per model, with results grouped by dataset.
+4. **Plot forecast results.** Run `python main_results.py` to save PNGs under `results/`. The normalized RMSE figures rebuild scalers from the original benchmark data, so use the same preprocessing settings as the forecast run. Use `python main_results.py --signal-characteristics` for the signal characteristics plot alone.
+
+### Permutation importance and runtime
+
+Set `MODELS_TO_RUN` in [`permutation.py`](permutation.py) to select models for permutation analysis. This step refits the selected models using their saved hyperparameters.
+
+```bash
+python permutation.py
+python main_results_2.py --plot permutation
+python main_results_2.py --plot timing
+```
+
+The analysis writes `results/permutation_importance.csv`. The plotting commands save `results/permutation_importance.png` and `results/model_runtime.png`, respectively. The runtime plot uses the standard forecast JSON files.
+
+## Source layout
+
+| File | Role |
+| --- | --- |
+| [`functions_ev_data.py`](functions_ev_data.py), [`training_datasets.py`](training_datasets.py), [`aggregation_creation.py`](aggregation_creation.py) | Load and align data, sample charger groups, split and scale inputs, and build forecasting sequences |
+| [`train_models.py`](train_models.py), [`forecasting_factory.py`](forecasting_factory.py) | Configure, fit, evaluate, and save forecasts |
+| [`main_hyperparameter_tuning.py`](main_hyperparameter_tuning.py) | Run tuning and populate the parameter cache |
+| [`main_results.py`](main_results.py), [`main_results_2.py`](main_results_2.py), [`permutation.py`](permutation.py) | Generate benchmark figures and permutation results |
+
+## License
+
+The code is available under the [MIT License](LICENSE).
