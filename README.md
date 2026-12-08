@@ -42,7 +42,7 @@ The last cell in the analysis notebook prints the Python and benchmark dependenc
 
 ## Data
 
-The scripts expect local Parquet files at the following paths. Obtain authorized copies of the input data and arrange them under the repository root, or update the paths in the data builders.
+The benchmark reads local Parquet files at the following paths. If you have the raw CSVs, see [Prepare the datasets](#prepare-the-datasets) for the corresponding scripts and input layouts.
 
 | Dataset tag | Expected path |
 | --- | --- |
@@ -50,6 +50,26 @@ The scripts expect local Parquet files at the following paths. Obtain authorized
 | `work` | `data_sets/EV_data/dutch_data/dutch_data_stations.parquet` |
 
 The loaders expect charger IDs in `CBID`, timestamps in `timestamp`, and the target in `energy`. Weather and price columns are read from the same files where available. See [the data loader](functions_ev_data.py) and [the benchmark configuration](train_models.py) for the date ranges and feature names. The shared forecasting data builder currently loads both datasets before the run or tuning selections are applied.
+
+### Prepare the datasets
+
+| Dataset | Script | Default input directory | Required inputs relative to that directory |
+| --- | --- | --- | --- |
+| Chinese public charging (`public`) | [`Chinese_data.py`](Chinese_data.py) | `data_sets/EV_data/chinese_public_data/` | `stations/charge_5min/<station_id>.csv`, `stations/station_information.csv`, `weather_central.csv`, `weather_wind_rain.csv` |
+| Dutch workplace charging (`work`) | [`Dutch_data.py`](Dutch_data.py) | `data_sets/EV_data/dutch_data/` | `202410DatasetEVOfficeParking_v0.csv`, `open-meteo-52.06N5.13E10m.csv` |
+
+`Chinese_data.py` filters stations by missing and zero charging volume, imputes five-minute observations, and aggregates them to hourly energy, price, and occupancy before joining station metadata and weather. If `stations/charge_5min_selected/` is present, the script reports how its selection compares with those reference files. `Dutch_data.py` reconstructs hourly energy from charging sessions and joins local weather.
+
+Both scripts currently import `load_and_clean_weather_data`, which is missing from [`weather_price_data.py`](weather_price_data.py). Restore that helper before running the commands below, or use existing benchmark Parquet files.
+
+**Use a working copy of the Chinese input data.** The current command-line entry point deletes excluded raw and imputed station CSVs after writing the Parquet file, even when `--delete-excluded` is omitted.
+
+```bash
+python Chinese_data.py
+python Dutch_data.py
+```
+
+Both scripts accept `--data-dir` to override the input directory. The Chinese script writes its Parquet file to the parent of that directory, and the Dutch script writes its Parquet file inside that directory. If you use custom paths, place the generated files at the benchmark paths above or update the paths in `train_models.py` and in `main_results.py` for the signal characteristics plot.
 
 ### Data sources
 
@@ -82,6 +102,7 @@ The analysis writes `results/permutation_importance.csv`. The plotting commands 
 
 | File | Role |
 | --- | --- |
+| [`Chinese_data.py`](Chinese_data.py), [`Dutch_data.py`](Dutch_data.py) | Convert raw charging and weather CSVs into hourly benchmark Parquet files |
 | [`functions_ev_data.py`](functions_ev_data.py), [`training_datasets.py`](training_datasets.py), [`aggregation_creation.py`](aggregation_creation.py) | Load and align data, sample charger groups, split and scale inputs, and build forecasting sequences |
 | [`train_models.py`](train_models.py), [`forecasting_factory.py`](forecasting_factory.py) | Configure, fit, evaluate, and save forecasts |
 | [`main_hyperparameter_tuning.py`](main_hyperparameter_tuning.py) | Run tuning and populate the parameter cache |

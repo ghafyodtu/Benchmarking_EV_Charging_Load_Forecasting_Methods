@@ -97,6 +97,7 @@ def build_results_table(all_stored):
 
 def calculate_normalized_summary(all_stored, forecasting_data, normalization):
     metric = f"NRMSE_{normalization}"
+    observed_column = f"Observed_{normalization}"
     records = []
     skipped = []
 
@@ -107,6 +108,7 @@ def calculate_normalized_summary(all_stored, forecasting_data, normalization):
 
                 for r, entries in enumerate(realizations):
                     normalized_errors = []
+                    observed_values = []
 
                     for s, result in enumerate(entries):
                         try:
@@ -145,6 +147,7 @@ def calculate_normalized_summary(all_stored, forecasting_data, normalization):
                                 raise ValueError(f"Invalid {normalization} denominator")
 
                             normalized_errors.append(rmse / denominator)
+                            observed_values.append(denominator)
 
                         except (KeyError, IndexError, TypeError, ValueError) as e:
                             skipped.append((model, dataset, agg, r, s, str(e)))
@@ -156,7 +159,8 @@ def calculate_normalized_summary(all_stored, forecasting_data, normalization):
                             "Model": model,
                             "Aggregation": agg,
                             "Realization": r,
-                            metric: np.mean(normalized_errors)
+                            metric: np.mean(normalized_errors),
+                            observed_column: np.mean(observed_values),
                         })
 
     df = pd.DataFrame(records)
@@ -170,6 +174,15 @@ def calculate_normalized_summary(all_stored, forecasting_data, normalization):
         .agg(["mean", "std", "count"])
         .reset_index()
     )
+    # Give each realization equal weight after averaging its values across models.
+    observed = (
+        df.groupby(["Dataset", "Aggregation", "Realization"])[observed_column]
+        .mean()
+        .groupby(level=["Dataset", "Aggregation"])
+        .mean()
+        .reset_index()
+    )
+    summary = summary.merge(observed, on=["Dataset", "Aggregation"])
 
     print(f"Successful realizations: {len(records)}")
     print(f"Skipped runs: {len(skipped)}")
@@ -181,6 +194,9 @@ def calculate_normalized_summary(all_stored, forecasting_data, normalization):
 
 
 def plot_normalized_rmse(summary, models, normalization="RMS"):
+    normalization = normalization.upper()
+    observed_column = f"Observed_{normalization}"
+    observed_label = f"Observed {normalization}"
     titles = {"residential": "Residential", "public": "Public", "work": "Workplace"}
     available = summary.loc[summary["Model"].isin(models), "Dataset"].unique()
     datasets = [dataset for dataset in titles if dataset in available]
@@ -203,8 +219,9 @@ def plot_normalized_rmse(summary, models, normalization="RMS"):
         1, len(datasets), figsize=(max(8.5, 17 * len(datasets) / 3), 4.8), squeeze=False,
     )
     axes = axes[0]
-    axes[0].set_ylabel(f"{normalization.upper()}-normalized RMSE")
+    axes[0].set_ylabel(f"{normalization}-normalized RMSE")
     legend = {}
+    observed_line = None
 
     for ax, dataset in zip(axes, datasets):
         subset = summary[summary["Dataset"] == dataset]
@@ -243,10 +260,36 @@ def plot_normalized_rmse(summary, models, normalization="RMS"):
 
         ax.grid(True, alpha=0.25)
 
-    legend_models = [model for model in models if model in legend]
+        if observed_column in subset:
+            observed = (
+                subset.drop_duplicates("Aggregation")
+                .set_index("Aggregation")[observed_column]
+                .sort_index()
+            )
+            ax2 = ax.twinx()
+            observed_line, = ax2.plot(
+                observed.index, observed,
+                color="0.35", linestyle=":", marker="D",
+                linewidth=1.5, markersize=4, alpha=0.8,
+            )
+            ax2.grid(False)
+            ax2.tick_params(axis="y", colors="0.45")
+            ax2.spines["right"].set_color("0.6")
+            ax2.yaxis.set_major_locator(MaxNLocator(nbins=4))
+            ax2.set_ylim(0, observed.max() * 1.15)
+            ax.set_zorder(ax2.get_zorder() + 1)
+            ax.patch.set_visible(False)
+            if ax is axes[-1]:
+                ax2.set_ylabel(f"Mean observed {normalization} (kW)", color="0.4")
+
+    legend_labels = [model for model in models if model in legend]
+    legend_handles = [legend[model] for model in legend_labels]
+    if observed_line is not None:
+        legend_labels.append(observed_label)
+        legend_handles.append(observed_line)
     fig.legend(
-        [legend[model] for model in legend_models],
-        legend_models,
+        legend_handles,
+        legend_labels,
         loc="lower center",
         bbox_to_anchor=(0.5, 0.02),
         ncol=6,
