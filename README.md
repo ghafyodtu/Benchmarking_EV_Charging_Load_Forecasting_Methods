@@ -11,31 +11,10 @@ This repository benchmarks day-ahead EV charging load forecasts across charger a
 
 ## Reference environment
 
-Python 3.12.4 on Windows 10.
+The reference environment uses Python 3.12.4 on Windows 10. Run this command from the repository root to install the pinned benchmark dependencies. [`requirements.txt`](requirements.txt)
 
-```text
-autogluon.timeseries==1.6.1
-catboost==1.2.10
-codecarbon==3.2.9
-darts==0.47.0
-pyarrow==24.0.0
-holidays==0.101
-huggingface-hub==1.26.1
-ipykernel==7.3.0
-keras==3.15.1
-keras-tcn==3.5.6
-matplotlib==3.11.1
-neuralforecast==3.2.0
-numpy==2.4.6
-optuna==4.9.0
-pandas==2.3.3
-pytorch-lightning==2.5.6
-scikit-learn==1.9.0
-scipy==1.15.3
-seaborn==0.13.2
-tensorflow==2.21.0
-torch==2.13.0+cu126
-xgboost==3.4.0
+```bash
+python -m pip install -r requirements.txt
 ```
 
 The last cell in the analysis notebook prints the Python and benchmark dependency versions for its active kernel. Chronos2 may need network access the first time its pretrained weights are loaded.
