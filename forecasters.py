@@ -171,7 +171,7 @@ class BaseForecaster(ABC):
                 true_peak_indices[valid_peak_mask]
                 - predicted_peak_indices[valid_peak_mask]
             )
-            pte = np.minimum(pte, 24 - pte)
+
             pte = np.mean(pte)
 
             # Peak Magnitude Error
