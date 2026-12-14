@@ -35,7 +35,7 @@ The loaders expect charger IDs in `CBID`, timestamps in `timestamp`, and the tar
 | Dataset | Script | Default input directory | Required inputs relative to that directory |
 | --- | --- | --- | --- |
 | Chinese public charging (`public`) | [`Chinese_data.py`](Chinese_data.py) | `data_sets/EV_data/chinese_public_data/` | `stations/charge_5min/<station_id>.csv`, `stations/station_information.csv`, `weather_central.csv`, `weather_wind_rain.csv` |
-| Dutch workplace charging (`work`) | [`Dutch_data.py`](Dutch_data.py) | `data_sets/EV_data/dutch_data/` | `202410DatasetEVOfficeParking_v0.csv`, `open-meteo-52.06N5.13E10m.csv` |
+| Dutch workplace charging (`work`) | [`Dutch_data.py`](Dutch_data.py) | `data_sets/EV_data/dutch_data/` | `202410DatasetEVOfficeParking_v0.csv`, `weather.csv` |
 
 `Chinese_data.py` filters stations by missing and zero charging volume, imputes five-minute observations, and aggregates them to hourly energy, price, and occupancy before joining station metadata and weather. If `stations/charge_5min_selected/` is present, the script reports how its selection compares with those reference files. `Dutch_data.py` reconstructs hourly energy from charging sessions and joins local weather.
 

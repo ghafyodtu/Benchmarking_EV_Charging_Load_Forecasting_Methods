@@ -82,3 +82,132 @@ def _add_ev_energy_sum(train_df_, cbid_ts_dict_, n=0, seed=43):
     df1["energy_tot"] = df1["energy"] + df1["energy_ev"]
 
     return df1
+
+
+
+
+def load_and_clean_weather_data(
+        hourly_path,
+        global_start="2023-01-01 14:00:00+00:00",
+        global_end="2024-12-31 13:00:00+00:00",
+        resolution="1h",
+        utc=True,
+):
+    """
+    Loads, cleans, resamples, and scales hourly weather data from a CSV file.
+
+    The dataset is filtered to a specified global time range, resampled to a
+    desired temporal resolution, and numeric features are standardized using
+    StandardScaler. Scaled features are appended to the DataFrame with a '_sc' suffix.
+
+    Note: The fitted scaler is NOT returned.
+
+    Parameters
+    ----------
+    hourly_path : str
+        Path to the hourly weather CSV file.
+    global_start : str or pandas.Timestamp, optional
+        Start timestamp (inclusive) for filtering data (UTC).
+        Default is "2023-01-01 14:00:00+00:00".
+    global_end : str or pandas.Timestamp, optional
+        End timestamp (inclusive) for filtering data (UTC).
+        Default is "2024-12-31 13:00:00+00:00".
+    resolution : str, optional
+        Resampling frequency (e.g., '1h', '15min').
+        Default is '1h'.
+    utc : bool, optional
+        if utc.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Cleaned, filtered, resampled hourly weather data with additional
+        scaled numeric columns (suffix '_sc').
+    """
+
+    from sklearn.preprocessing import StandardScaler
+
+    def clean_columns(df):
+        return (
+            df.columns
+            .str.strip()
+            .str.lower()
+            .str.replace(r"[^\w]", "_", regex=True)
+            .str.replace("__+", "_", regex=True)
+            .str.strip("_")
+        )
+
+    # Load hourly weather
+    h_weather = pd.read_csv(hourly_path, skiprows=2)
+    h_weather.columns = clean_columns(h_weather)
+
+    h_weather['timestamp'] = pd.to_datetime(h_weather['time'], utc=utc)
+    h_weather.drop(columns=['time'], inplace=True)
+
+    # Apply global date range filter
+    global_start = pd.to_datetime(global_start, utc=utc)
+    global_end = pd.to_datetime(global_end, utc=utc)
+
+    h_weather = h_weather[
+        (h_weather['timestamp'] >= global_start) &
+        (h_weather['timestamp'] <= global_end)
+        ].reset_index(drop=True)
+
+    # Set timestamp as index for resampling
+    h_weather = h_weather.set_index('timestamp')
+
+    # Resample and interpolate
+    h_weather = (
+        h_weather
+        .resample(resolution)
+        .interpolate(method='time')
+    )
+    h_weather = h_weather.drop(columns=['snowfall_cm'], errors='ignore')
+    # Reset index back to column
+    h_weather = h_weather.reset_index()
+    return h_weather
+
+
+def load_price_data(global_start, global_end, resolution="1h", file_path="data_sets/price/Elspotprices.csv"):
+    # Read the CSV
+    from sklearn.preprocessing import StandardScaler
+    df_p_ = pd.read_csv(file_path, delimiter=";")
+
+    # Filter for DK2
+    df_p_ = df_p_[df_p_["PriceArea"] == "DK2"]
+
+    # Keep only needed columns
+    df_p_ = df_p_[["HourUTC", "SpotPriceDKK"]]
+    df_p_["SpotPriceDKK"] = df_p_["SpotPriceDKK"].str.replace(",", ".", regex=False).astype(float)
+    # Rename HourUTC -> timestamp
+    df_p_ = df_p_.rename(columns={"HourUTC": "timestamp"})
+
+    # Convert to datetime
+    df_p_["timestamp"] = pd.to_datetime(df_p_["timestamp"], utc=True)
+
+    # Sort by timestamp
+    df_p_ = df_p_.sort_values("timestamp")
+
+    # Filter by global_start and global_end
+    df_p_ = df_p_[(df_p_["timestamp"] >= pd.to_datetime(global_start, utc=True)) &
+                  (df_p_["timestamp"] <= pd.to_datetime(global_end, utc=True))]
+
+    # Set index for resampling
+    df_p_ = df_p_.set_index("timestamp")
+
+    # ---- RESAMPLING ----
+    df_p_ = df_p_.resample(resolution).interpolate(method="time")
+
+    # Reset index back
+    df_p_ = df_p_.reset_index()
+
+
+    # Reset index
+    df_p_ = df_p_.rename(columns={
+
+        'SpotPriceDKK': 'price'
+    })
+
+    df_p_ = df_p_.reset_index(drop=True)
+
+    return df_p_

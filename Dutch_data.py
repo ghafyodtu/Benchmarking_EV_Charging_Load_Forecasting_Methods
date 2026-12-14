@@ -10,7 +10,7 @@ from weather_price_data import load_and_clean_weather_data
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parent / "data_sets" / "EV_data" / "dutch_data"
 SESSIONS_FILENAME = "202410DatasetEVOfficeParking_v0.csv"
-WEATHER_FILENAME = "open-meteo-52.06N5.13E10m.csv"
+WEATHER_FILENAME = "weather.csv"
 OUTPUT_FILENAME = "dutch_data_stations.parquet"
 LOCAL_TIMEZONE = "Europe/Amsterdam"
 START_TIMESTAMP = pd.Timestamp("2023-01-01", tz="UTC")
