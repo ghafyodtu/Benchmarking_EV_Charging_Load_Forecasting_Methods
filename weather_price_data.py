@@ -170,7 +170,7 @@ def load_and_clean_weather_data(
 
 def load_price_data(global_start, global_end, resolution="1h", file_path="data_sets/price/Elspotprices.csv"):
     # Read the CSV
-    from sklearn.preprocessing import StandardScaler
+
     df_p_ = pd.read_csv(file_path, delimiter=";")
 
     # Filter for DK2
